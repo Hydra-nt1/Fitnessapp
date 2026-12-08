@@ -1,11 +1,12 @@
 import { queryClient } from '../lib/api'
 import { uid } from '../lib/db'
-import { exerciseHistory, suggestNext } from '../lib/training'
-import { DEFAULT_SETTINGS, type AppSettings, type QuickLog, type Routine, type RoutineExercise, type Workout, type WorkoutSet } from '../lib/types'
+import { exerciseHistory } from '../lib/training'
+import { nextTarget, prescriptionFor } from '../lib/progression'
+import { programFromCache } from '../lib/useProgram'
+import { type QuickLog, type Routine, type RoutineExercise, type Workout, type WorkoutSet } from '../lib/types'
 import { activeStore, newSet, type ActiveExercise, type ActiveWorkout } from './workout'
 
 const get = <T,>(k: string) => (queryClient.getQueryData<T[]>([k]) ?? []) as T[]
-const settings = (): AppSettings => ({ ...DEFAULT_SETTINGS, ...(get<AppSettings>('app_settings')[0] ?? {}) })
 
 export function historyFor(name: string) {
   return exerciseHistory(name, get<Workout>('workouts'), get<WorkoutSet>('workout_sets'), get<QuickLog>('quick_logs'))
@@ -13,16 +14,18 @@ export function historyFor(name: string) {
 
 export function buildExercise(name: string, re?: RoutineExercise | null): ActiveExercise {
   const hist = historyFor(name)
-  const s = settings()
-  const target = re ? { repsMin: re.reps_min, repsMax: re.reps_max, weight: +re.weight } : null
-  const sugg = suggestNext(re ?? null, hist, s.weight_increment)
+  const { program, block } = programFromCache()
+  const rx = prescriptionFor(name, program)
+  // Ohne Plan-Vorgabe gilt der Bereich aus dem Ziel-Programm
+  const target = re ? { repsMin: re.reps_min, repsMax: re.reps_max, weight: +re.weight } : { repsMin: rx.repsMin, repsMax: rx.repsMax, weight: 0 }
   const last = hist[0]
-  const n = re?.sets ?? Math.max(3, last?.sets.length ?? 3)
+  const sugg = nextTarget(name, re ?? (last ? { reps_min: rx.repsMin, reps_max: rx.repsMax, weight: 0, sets: Math.max(rx.sets, last.sets.length) } : null), hist, program, block.deload)
+  const n = sugg.sets
   const sets = Array.from({ length: n }, (_, i) => {
     const prev = last?.sets[i]
-    // Vorschlag gilt für alle Arbeitssätze; ohne Vorschlag letzter Wert
-    const weight = sugg.trend === 'new' ? prev?.weight ?? target?.weight ?? 0 : sugg.weight
-    const reps = sugg.trend === 'new' ? prev?.reps ?? target?.repsMin ?? 10 : sugg.reps
+    // Ziel gilt für alle Arbeitssätze; bei neuen Übungen Startgewicht bzw. letzter Wert
+    const weight = sugg.trend === 'new' ? prev?.weight ?? sugg.weight : sugg.weight
+    const reps = sugg.trend === 'new' ? prev?.reps ?? sugg.reps : sugg.reps
     return newSet({ weight, reps })
   })
   return {
@@ -31,7 +34,7 @@ export function buildExercise(name: string, re?: RoutineExercise | null): Active
     routineExerciseId: re?.id ?? null,
     note: re?.note ?? '',
     supersetGroup: re?.superset_group ?? null,
-    restSeconds: re?.rest_seconds ?? null,
+    restSeconds: re?.rest_seconds ?? (program.configured ? rx.rest : null),
     target,
     sets,
   }

@@ -60,7 +60,7 @@ const fixShoulder = (name: string, muscles: Muscle[]): Muscle[] => {
   return muscles
 }
 
-const COMPOUND = /bankdr|kniebeug|squat|kreuzheb|deadlift|rudern|row|klimmz|pull.?up|chin|dips|press|drücken|ausfall|lunge|hip thrust|beinpresse|clean|snatch|thruster|latzug/i
+const COMPOUND = /bankdr|kniebeug|squat|kreuzheb|deadlift|rudern|row|klimmz|pull.?up|\bchin|\bdips|press|drücken|ausfall|lunge|hip thrust|beinpresse|clean|snatch|thruster|latzug/i
 
 const LIBRARY: ExerciseInfo[] = (raw as [string, string, string, string, string][]).map(([name, group, area, p, s]) => ({
   name,

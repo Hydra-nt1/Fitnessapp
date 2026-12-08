@@ -2,9 +2,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useSettings, useRows } from '../lib/api'
 import { fmtClock } from '../lib/date'
-import { detectPRs, e1rm, fmtKg, fmtSet, fmtVolume, platesFor, suggestNext, warmupSets, type PR } from '../lib/training'
+import { detectPRs, e1rm, fmtKg, fmtSet, fmtVolume, platesFor, warmupSets, type PR } from '../lib/training'
 import { exerciseInfo, groupColor } from '../data/exercises'
 import { buildExercise, historyFor } from '../state/actions'
+import { nextTarget } from '../lib/progression'
+import { useProgram } from '../lib/useProgram'
 import { activeStore, buildRecords, newSet, persistWorkout, startRest, stopRest, updateActive, useActive, type ActiveExercise, type ActiveSet } from '../state/workout'
 import type { SetType } from '../lib/types'
 import { ExercisePicker } from '../components/ExercisePicker'
@@ -173,7 +175,6 @@ export function WorkoutPage() {
             onToggle={(si) => toggleDone(ei, si)}
             onPlates={(kg) => setPlateFor(kg)}
             onReplace={() => setPicker({ replace: ei })}
-            increment={s.weight_increment}
             bar={s.bar_weight}
           />
         ))}
@@ -215,7 +216,6 @@ function ExerciseCard({
   onToggle,
   onPlates,
   onReplace,
-  increment,
   bar,
 }: {
   ex: ActiveExercise
@@ -226,7 +226,6 @@ function ExerciseCard({
   onToggle: (si: number) => void
   onPlates: (kg: number) => void
   onReplace: () => void
-  increment: number
   bar: number
 }) {
   const [menu, setMenu] = useState(false)
@@ -235,7 +234,8 @@ function ExerciseCard({
   const info = exerciseInfo(ex.name)
   const hist = useMemo(() => historyFor(ex.name), [ex.name])
   const last = hist[0]
-  const sugg = useMemo(() => suggestNext(ex.target ? { reps_min: ex.target.repsMin, reps_max: ex.target.repsMax, weight: ex.target.weight, sets: ex.sets.length } : null, hist, increment), [hist, ex.target, ex.sets.length, increment])
+  const { program, block } = useProgram()
+  const sugg = useMemo(() => nextTarget(ex.name, ex.target ? { reps_min: ex.target.repsMin, reps_max: ex.target.repsMax, weight: ex.target.weight, sets: ex.sets.length } : null, hist, program, block.deload), [ex.name, hist, ex.target, ex.sets.length, program, block.deload])
   const best = hist.length ? Math.max(...hist.map((h) => h.bestE1rm)) : 0
   const upd = (fn: (e: ActiveExercise) => void) =>
     updateActive((x) => {
@@ -265,7 +265,13 @@ function ExerciseCard({
               </span>
             )}
           </div>
-          {hist.length > 0 && (
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <Badge tone="muted">
+              Ziel {ex.sets.filter((x) => x.type !== 'warmup').length} × {sugg.repsMin === sugg.repsMax ? sugg.repsMin : `${sugg.repsMin}–${sugg.repsMax}`}
+              {sugg.weight > 0 ? ` · ${fmtKg(sugg.weight)} kg` : ''} · {sugg.rir} Wdh. Reserve
+            </Badge>
+          </div>
+          {(hist.length > 0 || sugg.reason.startsWith('Startgewicht')) && (
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               <Badge tone={sugg.trend === 'up' ? 'good' : sugg.trend === 'down' ? 'warn' : 'muted'}>{sugg.reason}</Badge>
               {best > 0 && <Badge tone="muted">1RM ≈ {fmtKg(Math.round(best))} kg</Badge>}

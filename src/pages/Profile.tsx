@@ -7,6 +7,7 @@ import type { AppSettings, BodyMetric } from '../lib/types'
 import { LineChart } from '../components/charts'
 import { Button, Card, Field, IconButton, NumberStepper, PageHeader, SectionTitle, Segmented, Sheet, Stat, cx, inputCls, toast, useConfirm } from '../components/ui'
 import { Icon } from '../components/icons'
+import { useProgram } from '../lib/useProgram'
 
 const ACCENTS = ['mono', '#ff453a', '#ff9f0a', '#30d158', '#64d2ff', '#0a84ff', '#bf5af2', '#ff375f']
 const GOALS = ['Muskelaufbau', 'Kraft', 'Abnehmen', 'Ausdauer', 'Fitness & Gesundheit']
@@ -93,6 +94,8 @@ export function ProfilePage() {
         </div>
         <Icon name="chevronRight" size={18} className="text-muted" />
       </Card>
+
+      <ProgramCard onEdit={() => setEditProfile(true)} />
 
       <SectionTitle action={<Button size="sm" icon="plus" onClick={() => setAddMetric(true)}>Eintragen</Button>}>Körperdaten</SectionTitle>
       <div className="grid grid-cols-3 gap-2.5">
@@ -296,5 +299,48 @@ function MetricSheet({ open, onClose, last }: { open: boolean; onClose: () => vo
         ))}
       </div>
     </Sheet>
+  )
+}
+
+const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
+
+function ProgramCard({ onEdit }: { onEdit: () => void }) {
+  const { program: p, block } = useProgram()
+  const upper = p.level === 'beginner' ? Math.max(2.5, p.increment) : p.increment
+  const lower = p.level === 'advanced' ? upper : upper * 2
+  const soft = p.goal === 'fatloss' || p.goal === 'health'
+  const rows: [string, string][] = [
+    ['Grundübungen', `${p.sets} × ${p.compound.reps[0]}–${p.compound.reps[1]} · ${mmss(p.compound.rest)} Pause`],
+    ['Isolation', `${Math.max(2, p.sets - 1)} × ${p.isolation.reps[0]}–${p.isolation.reps[1]} · ${mmss(p.isolation.rest)} Pause`],
+    ['Intensität', `${p.rir} Wdh. Reserve`],
+    ['Steigerung', soft ? `+${fmtKg(Math.max(p.increment, upper / 2))} kg, wenn es sich leicht anfühlt` : `+${fmtKg(upper)} kg Oberkörper · +${fmtKg(lower)} kg Beine`],
+    ['Deload', p.deloadEvery ? `alle ${p.deloadEvery} Wochen · jetzt Woche ${block.week}` : 'nicht nötig – einfach steigern'],
+  ]
+  return (
+    <>
+      <SectionTitle action={<Button size="sm" variant="ghost" onClick={onEdit}>Ändern</Button>}>Dein Programm</SectionTitle>
+      <Card className="p-4">
+        <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-muted">{p.configured ? 'Automatisch aus deinem Profil' : 'Standard – Profil ergänzen'}</div>
+        <div className="font-display font-bold text-2xl mt-0.5">
+          {p.goalLabel} <span className="text-muted">· {p.levelLabel}</span>
+        </div>
+        <div className="text-sm text-muted mt-1">{p.focus}</div>
+        <div className="mt-3 divide-y divide-line">
+          {rows.map(([k, v]) => (
+            <div key={k} className="flex justify-between gap-3 py-2 text-sm">
+              <span className="text-muted">{k}</span>
+              <span className="font-semibold text-right tabular">{v}</span>
+            </div>
+          ))}
+        </div>
+        {block.deload && <div className="mt-2 rounded-xl bg-warn/12 text-warn text-sm px-3 py-2">Diese Woche ist Deload: ~10 % leichter und 1 Satz weniger. Die App rechnet das automatisch ein.</div>}
+        {!p.bodyweight && <div className="mt-2 text-[13px] text-muted">Trag dein Körpergewicht ein. Dann schlägt die App Startgewichte vor und zeigt dein Kraftniveau.</div>}
+        {!p.configured && (
+          <Button size="sm" className="w-full mt-3" onClick={onEdit}>
+            Ziel und Erfahrung festlegen
+          </Button>
+        )}
+      </Card>
+    </>
   )
 }

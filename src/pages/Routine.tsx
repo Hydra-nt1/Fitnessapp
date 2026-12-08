@@ -1,21 +1,22 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { remove, save, useRows, useSettings } from '../lib/api'
+import { remove, save, useRows } from '../lib/api'
 import { exerciseInfo, groupColor, MUSCLE_LABEL, RECOMMENDED, type Muscle } from '../data/exercises'
-import { exerciseHistory, fmtKg, suggestNext } from '../lib/training'
+import { exerciseHistory, fmtKg } from '../lib/training'
+import { nextTarget, prescriptionFor, startWeight } from '../lib/progression'
+import { useProgram } from '../lib/useProgram'
 import type { RoutineExercise } from '../lib/types'
 import { startRoutineWorkout } from '../state/actions'
 import { useActive } from '../state/workout'
 import { ExercisePicker } from '../components/ExercisePicker'
 import { QuickLogSheet } from '../components/QuickLogSheet'
 import { BodyMap } from '../components/BodyMap'
-import { Badge, Button, Card, Empty, Field, IconButton, NumberStepper, PageHeader, SectionTitle, Sheet, inputCls, toast } from '../components/ui'
+import { Badge, Button, Card, Empty, Field, IconButton, NumberStepper, PageHeader, SectionTitle, Sheet, inputCls, toast, useConfirm } from '../components/ui'
 import { Icon } from '../components/icons'
 
 export function RoutinePage() {
   const { id } = useParams()
   const nav = useNavigate()
-  const s = useSettings()
   const routines = useRows('routines')
   const allRe = useRows('routine_exercises')
   const workouts = useRows('workouts')
@@ -25,6 +26,8 @@ export function RoutinePage() {
   const [picker, setPicker] = useState(false)
   const [edit, setEdit] = useState<RoutineExercise | null>(null)
   const [quickOpen, setQuickOpen] = useState(false)
+  const { program, block } = useProgram()
+  const [confirm, confirmNode] = useConfirm()
   const routine = routines.find((r) => r.id === id)
   const list = useMemo(() => allRe.filter((e) => e.routine_id === id).sort((a, b) => a.position - b.position), [allRe, id])
 
@@ -43,8 +46,20 @@ export function RoutinePage() {
   const add = async (names: string[]) => {
     await save(
       'routine_exercises',
-      names.map((n, i) => ({ routine_id: routine.id, exercise_name: n, position: list.length + i, sets: 3, reps_min: 8, reps_max: 12, weight: 0, rest_seconds: null, superset_group: null, note: null })),
+      names.map((n, i) => {
+        const rx = prescriptionFor(n, program)
+        const known = exerciseHistory(n, workouts, sets, quick).length > 0
+        return { routine_id: routine.id, exercise_name: n, position: list.length + i, sets: rx.sets, reps_min: rx.repsMin, reps_max: rx.repsMax, weight: known ? 0 : startWeight(n, program), rest_seconds: program.configured ? rx.rest : null, superset_group: null, note: null }
+      }),
     )
+  }
+  const applyProgram = async () => {
+    if (!(await confirm(`Sätze, Wiederholungsbereiche und Pausen aller ${list.length} Übungen an „${program.goalLabel} · ${program.levelLabel}“ anpassen? Deine Gewichte und Notizen bleiben.`, { ok: 'Anpassen' }))) return
+    await save('routine_exercises', list.map((e) => {
+      const rx = prescriptionFor(e.exercise_name, program)
+      return { id: e.id, sets: rx.sets, reps_min: rx.repsMin, reps_max: rx.repsMax, rest_seconds: rx.rest }
+    }))
+    toast('Plan an dein Ziel angepasst')
   }
   const move = async (i: number, d: -1 | 1) => {
     const arr = [...list]
@@ -87,6 +102,37 @@ export function RoutinePage() {
         </Button>
       </div>
 
+      <Card className="p-4 mt-3">
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-full bg-surface-2 border border-line grid place-items-center shrink-0">
+            <Icon name="arrowUp" size={18} />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-muted">Progression</div>
+            {program.configured ? (
+              <>
+                <div className="font-semibold">
+                  {program.goalLabel} · {program.levelLabel}
+                  {block.of > 0 && <span className="text-muted font-normal"> · Woche {block.week}/{block.of}</span>}
+                </div>
+                <div className="text-[13px] text-muted mt-0.5">
+                  {block.deload ? 'Deload-Woche: alle Gewichte ~10 % leichter, 1 Satz weniger.' : program.rule}
+                </div>
+              </>
+            ) : (
+              <div className="text-[13px] text-muted mt-0.5">
+                Leg im <Link to="/profile" className="text-fg underline">Profil</Link> Ziel und Erfahrung fest. Dann bekommst du passende Wiederholungen, Sätze und Steigerungen.
+              </div>
+            )}
+          </div>
+        </div>
+        {program.configured && list.length > 0 && (
+          <Button variant="secondary" size="sm" className="w-full mt-3" onClick={applyProgram}>
+            Plan an mein Ziel anpassen
+          </Button>
+        )}
+      </Card>
+
       <SectionTitle action={<Button size="sm" icon="plus" variant="soft" onClick={() => setPicker(true)}>Übungen</Button>}>Übungen ({list.length})</SectionTitle>
       {!list.length && (
         <Card className="p-2">
@@ -108,7 +154,7 @@ export function RoutinePage() {
       <div className="flex flex-col">
         {list.map((e, i) => {
           const hist = exerciseHistory(e.exercise_name, workouts, sets, quick)
-          const sug = suggestNext(e, hist, s.weight_increment)
+          const sug = nextTarget(e.exercise_name, e, hist, program, block.deload)
           const linkedNext = !!e.superset_group && list[i + 1]?.superset_group === e.superset_group
           const linkedPrev = !!e.superset_group && list[i - 1]?.superset_group === e.superset_group
           const info = exerciseInfo(e.exercise_name)
@@ -171,6 +217,7 @@ export function RoutinePage() {
 
       <ExercisePicker open={picker} onClose={() => setPicker(false)} multi onPick={add} exclude={list.map((e) => e.exercise_name)} />
       <QuickLogSheet open={quickOpen} routineId={routine.id} onClose={() => setQuickOpen(false)} />
+      {confirmNode}
       <EditExerciseSheet ex={edit} onClose={() => setEdit(null)} />
     </div>
   )

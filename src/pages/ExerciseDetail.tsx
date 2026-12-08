@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { saveSettings, useRows, useSettings } from '../lib/api'
 import { exerciseInfo, groupColor, MUSCLE_LABEL } from '../data/exercises'
-import { exerciseHistory, fmtKg, fmtSet, fmtVolume, personalRecords, platesFor, suggestNext, warmupSets } from '../lib/training'
+import { exerciseHistory, fmtKg, fmtSet, fmtVolume, personalRecords, platesFor, warmupSets } from '../lib/training'
+import { nextTarget, projectPlan, strengthLevel } from '../lib/progression'
+import { useProgram } from '../lib/useProgram'
 import { relDay } from '../lib/date'
 import { BodyMap, musclesToValues } from '../components/BodyMap'
 import { LineChart } from '../components/charts'
@@ -26,7 +28,10 @@ export function ExerciseDetailPage() {
   const hist = useMemo(() => exerciseHistory(name, workouts, sets, quick), [name, workouts, sets, quick])
   const pr = personalRecords(hist)
   const re = routineEx.find((r) => r.exercise_name === name)
-  const sugg = suggestNext(re ?? null, hist, s.weight_increment)
+  const { program, block } = useProgram()
+  const sugg = nextTarget(name, re ?? null, hist, program, block.deload)
+  const plan = projectPlan(name, sugg, program)
+  const level = strengthLevel(name, pr.maxE1rm, program)
   const inPlans = routines.filter((r) => routineEx.some((e) => e.routine_id === r.id && e.exercise_name === name))
   const points = hist
     .map((h) => ({ x: +new Date(h.date), y: metric === 'e1rm' ? h.bestE1rm : metric === 'top' ? h.topWeight : h.volume }))
@@ -59,6 +64,27 @@ export function ExerciseDetailPage() {
             <Stat label="Geschätztes 1RM" value={pr.maxE1rm ? `${fmtKg(Math.round(pr.maxE1rm))} kg` : '–'} />
             <Stat label="Bestes Volumen" value={fmtVolume(pr.maxVolumeSession)} />
           </div>
+          {level && (
+            <Card className="p-4 mt-2.5">
+              <div className="flex items-baseline justify-between gap-2">
+                <div>
+                  <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-muted">Kraftniveau</div>
+                  <div className="font-display font-bold text-xl">{level.label}</div>
+                </div>
+                <div className="text-right text-sm text-muted tabular">{fmtKg(Math.round(level.ratio * 100) / 100)}× Körpergewicht</div>
+              </div>
+              <div className="flex gap-1 mt-3">
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <div key={i} className={`h-1.5 flex-1 rounded-full ${i <= level.index ? 'bg-accent' : 'bg-surface-3'}`} />
+                ))}
+              </div>
+              {level.next && (
+                <div className="text-[13px] text-muted mt-2">
+                  Nächste Stufe „{level.next.label}“ ab {fmtKg(level.next.kg)} kg geschätztem 1RM
+                </div>
+              )}
+            </Card>
+          )}
 
           <SectionTitle>Nächstes Training</SectionTitle>
           <Card className="p-4">
@@ -83,6 +109,31 @@ export function ExerciseDetailPage() {
                   <span className="text-muted">Scheiben pro Seite: </span>
                   {platesFor(workW, s.bar_weight).plates.map(fmtKg).join(' + ') || '–'}
                 </div>
+              </div>
+            )}
+          </Card>
+
+
+          <SectionTitle>Dein Fahrplan</SectionTitle>
+          <Card className="p-4">
+            <div className="text-[13px] text-muted mb-3">
+              {program.goalLabel} · {program.levelLabel} – so steigerst du dich, wenn jede Einheit klappt ({sugg.rir} Wdh. Reserve):
+            </div>
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+              {plan.map((p, i) => (
+                <div key={i} className={`rounded-2xl border p-2.5 text-center ${i === 0 ? 'border-fg' : 'border-line'}`}>
+                  <div className="text-[10.5px] font-mono uppercase tracking-wider text-muted">{i === 0 ? 'Nächstes' : `+${i}`}</div>
+                  <div className="font-display font-bold text-[17px] tabular mt-0.5">{p.weight > 0 ? fmtKg(p.weight) : 'KG'}</div>
+                  <div className="text-[12px] text-muted tabular">
+                    {sugg.sets} × {p.reps}
+                    {p.up && i > 0 && <span className="text-good"> ↑</span>}
+                  </div>
+                </div>
+              ))}
+            </div>
+            {!program.configured && (
+              <div className="text-[12px] text-muted mt-3">
+                Tipp: Leg im <Link to="/profile" className="underline text-fg">Profil</Link> Ziel, Erfahrung und Körpergewicht fest, dann passt sich der Fahrplan an.
               </div>
             )}
           </Card>
@@ -128,7 +179,18 @@ export function ExerciseDetailPage() {
           </Card>
         </>
       ) : (
-        <Card className="p-5 mt-4 text-center text-sm text-muted">Noch nicht trainiert. Füge die Übung einem Plan hinzu oder logge sie im freien Workout.</Card>
+        <>
+          <Card className="p-5 mt-4 text-center text-sm text-muted">Noch nicht trainiert. Füge die Übung einem Plan hinzu oder logge sie im freien Workout.</Card>
+          {sugg.weight > 0 && (
+            <Card className="p-4 mt-2.5">
+              <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-muted">Empfohlener Start</div>
+              <div className="font-display font-bold text-xl tabular mt-0.5">
+                {sugg.sets} × {sugg.repsMin}–{sugg.repsMax} · {fmtKg(sugg.weight)} kg
+              </div>
+              <div className="text-sm text-muted mt-0.5">{sugg.reason}</div>
+            </Card>
+          )}
+        </>
       )}
 
       {inPlans.length > 0 && (
