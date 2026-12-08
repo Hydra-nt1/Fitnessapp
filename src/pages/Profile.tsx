@@ -8,7 +8,7 @@ import { LineChart } from '../components/charts'
 import { Button, Card, Field, IconButton, NumberStepper, PageHeader, SectionTitle, Segmented, Sheet, Stat, cx, inputCls, toast, useConfirm } from '../components/ui'
 import { Icon } from '../components/icons'
 
-const ACCENTS = ['#c8ff2e', '#ff6a3d', '#5ad1ff', '#6e8bff', '#a78bfa', '#3ee6b0', '#ff5c8a', '#ffd23f']
+const ACCENTS = ['mono', '#ff453a', '#ff9f0a', '#30d158', '#64d2ff', '#0a84ff', '#bf5af2', '#ff375f']
 const GOALS = ['Muskelaufbau', 'Kraft', 'Abnehmen', 'Ausdauer', 'Fitness & Gesundheit']
 const LEVELS = ['Anfänger', 'Fortgeschritten', 'Profi']
 const EQUIP = ['Fitnessstudio', 'Home Gym', 'Nur Kurzhanteln', 'Körpergewicht']
@@ -139,7 +139,7 @@ export function ProfilePage() {
         />
         <div className="flex justify-between mt-4">
           {ACCENTS.map((c) => (
-            <button key={c} onClick={() => saveSettings({ accent: c })} className={cx('w-8 h-8 rounded-full transition', s.accent === c && 'ring-2 ring-offset-2 ring-offset-surface scale-110')} style={{ background: c, ['--tw-ring-color' as any]: c }} aria-label={`Akzentfarbe ${c}`} />
+            <button key={c} onClick={() => saveSettings({ accent: c })} className={cx('w-8 h-8 rounded-full transition', s.accent === c && 'ring-2 ring-offset-2 ring-offset-surface scale-110')} style={{ background: c === 'mono' ? 'linear-gradient(135deg, #fff 50%, #000 50%)' : c, border: c === 'mono' ? '1px solid var(--border)' : undefined, ['--tw-ring-color' as any]: c === 'mono' ? 'var(--text)' : c }} aria-label={c === 'mono' ? 'Schwarz/Weiß' : `Akzentfarbe ${c}`} />
           ))}
         </div>
       </Card>

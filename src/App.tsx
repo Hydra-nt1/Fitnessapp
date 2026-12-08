@@ -96,6 +96,10 @@ function Splash({ text = 'Lade…' }: { text?: string }) {
   )
 }
 
+/** „mono“ = Schwarz/Weiß je nach Theme (CSS-Standard), sonst eigene Hex-Farbe */
+export const MONO = 'mono'
+const isMono = (a?: string | null) => !a || a === MONO || a === '#4f7ef8' || a === '#c8ff2e' || !/^#[0-9a-f]{6}$/i.test(a)
+
 /** Textfarbe auf Akzentflächen aus der Helligkeit ableiten */
 export function inkFor(hex: string) {
   const n = parseInt(hex.replace('#', ''), 16)
@@ -105,19 +109,24 @@ export function inkFor(hex: string) {
 
 function useThemeSync() {
   const s = useSettings()
-  // Altes Standard-Blau aus v2.0 einmalig auf das neue Volt umstellen
+  // Alte Standardfarben (Blau aus v2.0, Volt) einmalig auf Mono umstellen
   useEffect(() => {
-    if (s.accent === '#4f7ef8') saveSettings({ accent: '#c8ff2e' })
+    if (s.accent === '#4f7ef8' || s.accent === '#c8ff2e') saveSettings({ accent: MONO })
   }, [s.accent])
   useEffect(() => {
-    const accent = s.accent === '#4f7ef8' ? '#c8ff2e' : s.accent
+    const accent = isMono(s.accent) ? MONO : s.accent
     const root = document.documentElement
     root.dataset.theme = s.theme
-    root.style.setProperty('--accent', accent)
-    root.style.setProperty('--accent-ink', inkFor(accent))
+    if (accent === MONO) {
+      root.style.removeProperty('--accent')
+      root.style.removeProperty('--accent-ink')
+    } else {
+      root.style.setProperty('--accent', accent)
+      root.style.setProperty('--accent-ink', inkFor(accent))
+    }
     localStorage.setItem('ft_theme', s.theme)
     localStorage.setItem('ft_accent', accent)
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', s.theme === 'light' ? '#f2f1ec' : '#08080a')
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', s.theme === 'light' ? '#f5f5f5' : '#000000')
   }, [s.theme, s.accent])
 }
 

@@ -2,40 +2,42 @@
 
 @custom-variant light (&:where([data-theme='light'], [data-theme='light'] *));
 
-/* ── Design „Volt“ ─────────────────────────────────────────────────────
-   Warmes Tiefschwarz / gebrochenes Weiß, Neon-Akzent, große Display-Zahlen. */
+/* ── Design „Mono Pro“ ──────────────────────────────────────────────
+   Reines Schwarz/Weiß, Farbe nur für Daten & Status. Eigene Akzentfarbe optional. */
 :root {
-  --accent: #c8ff2e;
-  --accent-ink: #0b0c08; /* Text auf Akzentflächen – wird per JS aus der Helligkeit berechnet */
-  --accent-fg: var(--accent); /* Akzent als Textfarbe (im Hellmodus abgedunkelt) */
-  --bg: #08080a;
-  --surface: #131316;
-  --surface-2: #1c1c20;
-  --surface-3: #2a2a30;
-  --border: rgb(255 255 255 / 0.075);
-  --text: #f4f4f0;
-  --muted: #8d8d95;
-  --good: #3ddc84;
-  --warn: #ffb547;
-  --bad: #ff5a5f;
-  --glass: rgb(22 22 26 / 0.72);
-  --shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -12px rgb(0 0 0 / 0.6);
+  --accent: #ffffff;
+  --accent-ink: #000000; /* Text auf Akzentflächen */
+  --accent-fg: var(--accent); /* Akzent als Textfarbe */
+  --bg: #000000;
+  --surface: #0f0f0f;
+  --surface-2: #1a1a1a;
+  --surface-3: #2a2a2a;
+  --border: rgb(255 255 255 / 0.09);
+  --text: #ffffff;
+  --muted: #8b8b8b;
+  --good: #30d158;
+  --warn: #ff9f0a;
+  --bad: #ff453a;
+  --glass: rgb(16 16 16 / 0.78);
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.05) inset;
   color-scheme: dark;
 }
 [data-theme='light'] {
-  --accent-fg: color-mix(in oklab, var(--accent) 52%, #000);
-  --bg: #f2f1ec;
+  --accent: #0a0a0a;
+  --accent-ink: #ffffff;
+  --accent-fg: color-mix(in oklab, var(--accent) 60%, #000);
+  --bg: #f5f5f5;
   --surface: #ffffff;
-  --surface-2: #ecebe5;
-  --surface-3: #deddd6;
-  --border: rgb(0 0 0 / 0.07);
-  --text: #121212;
-  --muted: #6c6c70;
-  --good: #16a34a;
-  --warn: #d97706;
-  --bad: #e5484d;
-  --glass: rgb(255 255 255 / 0.72);
-  --shadow: 0 1px 0 rgb(255 255 255 / 0.8) inset, 0 10px 30px -14px rgb(0 0 0 / 0.18);
+  --surface-2: #efefef;
+  --surface-3: #e0e0e0;
+  --border: rgb(0 0 0 / 0.08);
+  --text: #0a0a0a;
+  --muted: #6e6e6e;
+  --good: #1f9d47;
+  --warn: #c76a00;
+  --bad: #e0352b;
+  --glass: rgb(255 255 255 / 0.8);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -16px rgb(0 0 0 / 0.16);
   color-scheme: light;
 }
 
@@ -54,7 +56,8 @@
   --color-warn: var(--warn);
   --color-bad: var(--bad);
   --font-sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Bricolage Grotesque', 'Geist', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Geist', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, monospace;
 }
 
 html,
@@ -68,10 +71,6 @@ body {
 }
 body {
   min-height: 100dvh;
-  background:
-    radial-gradient(900px 420px at 85% -120px, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%),
-    var(--bg);
-  background-attachment: fixed;
 }
 ::selection {
   background: var(--accent);
@@ -96,8 +95,8 @@ input[type='number'] {
 }
 .font-display {
   font-family: var(--font-display);
-  font-optical-sizing: auto;
-  letter-spacing: -0.025em;
+  font-weight: 700;
+  letter-spacing: -0.045em;
 }
 .no-scrollbar::-webkit-scrollbar {
   display: none;
@@ -126,27 +125,13 @@ input[type='number'] {
 .accent-ring {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent);
 }
-/* Volt-Hero: Akzentfläche mit feinem Verlauf und Korn */
+/* Akzent-Kachel: flache Akzentfläche */
 .hero-accent {
-  background:
-    radial-gradient(110% 80% at 100% 0%, color-mix(in srgb, #fff 35%, transparent), transparent 60%),
-    linear-gradient(165deg, var(--accent) 35%, color-mix(in oklab, var(--accent) 90%, #000));
+  background: var(--accent);
   color: var(--accent-ink);
 }
 .grain {
   position: relative;
-  isolation: isolate;
-}
-.grain::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  z-index: -1;
-  opacity: 0.08;
-  mix-blend-mode: soft-light;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 @keyframes sheet-in {

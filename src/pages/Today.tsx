@@ -159,7 +159,7 @@ export function TodayPage() {
         ) : (
           !selDone.length && (
             <div className="rounded-[28px] border border-dashed border-line p-6 text-center">
-              <div className="text-4xl mb-2">🧘</div>
+              <div className="w-14 h-14 rounded-full bg-surface-2 border border-line grid place-items-center mx-auto mb-3 text-muted"><Icon name="moon" size={24} /></div>
               <div className="font-display text-2xl font-bold">Ruhetag</div>
               <div className="text-[15px] text-muted mt-1 mb-5">Regeneration ist Teil des Trainings.</div>
               <div className="flex flex-wrap gap-2 justify-center">
@@ -202,7 +202,7 @@ export function TodayPage() {
           </div>
           <div className="text-[13px] text-muted">{thisWeek.length >= plannedCount ? 'Wochenziel erreicht 🎉' : `Noch ${plannedCount - thisWeek.length} bis zum Ziel`}</div>
         </Card>
-        <Card className="p-4 hero-accent grain border-transparent overflow-hidden">
+        <Card className="p-4 hero-accent border-transparent overflow-hidden">
           <div className="flex items-center gap-1.5 text-[13px] font-semibold opacity-70">
             <Icon name="flame" size={15} /> Serie
           </div>
@@ -286,36 +286,36 @@ function HeroCard({ routine, exNames, label, onStart, onCheckIn, onQuick, onOpen
     return [...set].slice(0, 4)
   }, [exNames])
   return (
-    <div className="hero-accent grain rounded-[30px] p-5 pt-4 overflow-hidden anim-rise shadow-[0_24px_60px_-28px_var(--accent)]">
+    <div className="bg-surface border border-line elev rounded-[28px] p-5 pt-4 overflow-hidden anim-rise">
       <div className="flex items-center justify-between">
-        <span className="text-[12px] font-bold uppercase tracking-[0.14em] opacity-60">{label}</span>
-        <button onClick={onOpen} className="w-9 h-9 rounded-full bg-black/10 grid place-items-center" aria-label="Plan öffnen">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted font-mono">{label}</span>
+        <button onClick={onOpen} className="w-9 h-9 rounded-full bg-surface-2 border border-line grid place-items-center" aria-label="Plan öffnen">
           <Icon name="arrowRight" size={17} strokeWidth={2.4} />
         </button>
       </div>
       <button onClick={onOpen} className="block text-left font-display text-[38px] leading-[1] font-bold mt-2 break-words">
         {routine.name}
       </button>
-      <div className="text-[14px] font-medium opacity-70 mt-1.5">
+      <div className="text-[14px] font-medium text-muted mt-1.5">
         {exNames.length} Übungen{routine.muscle_group ? ` · ${routine.muscle_group}` : ''}
       </div>
       {muscles.length > 0 && (
         <div className="flex flex-wrap gap-1.5 mt-3">
           {muscles.map((m) => (
-            <span key={m} className="h-7 px-3 rounded-full bg-black/10 text-[12px] font-semibold inline-flex items-center">
+            <span key={m} className="h-7 px-3 rounded-full border border-line text-muted text-[12px] font-semibold inline-flex items-center">
               {MUSCLE_LABEL[m]}
             </span>
           ))}
         </div>
       )}
       <div className="flex gap-2 mt-5">
-        <button onClick={onStart} className="flex-1 h-14 rounded-full bg-[#0b0c08] text-white font-semibold text-[16px] inline-flex items-center justify-center gap-2 active:scale-[0.97] transition">
+        <button onClick={onStart} className="flex-1 h-14 rounded-full bg-accent text-accent-ink font-semibold text-[16px] inline-flex items-center justify-center gap-2 active:scale-[0.97] transition">
           <Icon name="play" size={18} strokeWidth={2.4} /> Workout starten
         </button>
-        <button onClick={onCheckIn} className="w-14 h-14 rounded-full bg-black/10 grid place-items-center active:scale-90 transition" aria-label="Check-in" title="Check-in">
+        <button onClick={onCheckIn} className="w-14 h-14 rounded-full bg-surface-2 border border-line grid place-items-center active:scale-90 transition" aria-label="Check-in" title="Check-in">
           <Icon name="checkin" size={20} strokeWidth={2.3} />
         </button>
-        <button onClick={onQuick} className="w-14 h-14 rounded-full bg-black/10 grid place-items-center active:scale-90 transition" aria-label="Schnell-Log" title="Schnell-Log">
+        <button onClick={onQuick} className="w-14 h-14 rounded-full bg-surface-2 border border-line grid place-items-center active:scale-90 transition" aria-label="Schnell-Log" title="Schnell-Log">
           <Icon name="edit" size={19} strokeWidth={2.3} />
         </button>
       </div>
